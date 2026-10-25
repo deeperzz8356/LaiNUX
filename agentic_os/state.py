@@ -17,3 +17,4 @@ class AgentState(TypedDict):
     missing_tool: Optional[str]
     rejection_count: int  # Tracking CriticNode rejections
     summary: Optional[str] # Simple human-readable explanation
+    answer: Optional[str]  # Direct chat reply to the user's question

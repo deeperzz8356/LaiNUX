@@ -24,7 +24,7 @@ app.add_middleware(
 @app.get("/")
 async def get_dashboard():
     dashboard_path = os.path.join(os.path.dirname(__file__), "dashboard.html")
-    return FileResponse(dashboard_path)
+    return FileResponse(dashboard_path, headers={"Cache-Control": "no-store"})
 
 # Serve the logs for vision replay
 logs_path = str(PROJECT_ROOT / "logs")
@@ -56,7 +56,7 @@ async def _do_broadcast(state: dict):
     """Internal async broadcast."""
     if not clients:
         return
-    message = json.dumps(state)
+    message = json.dumps(state, default=str)
     for client in list(clients):
         try:
             await client.send_text(message)
@@ -95,18 +95,34 @@ async def run_task(req: TaskRequest):
             "research_notes": None,
             "missing_tool": None,
             "rejection_count": 0,
-            "summary": None
+            "summary": None,
+            "answer": None
         }
         
         broadcast_state(initial_state)
-        result_state = graph.invoke(initial_state)
+        try:
+            result_state = graph.invoke(initial_state)
+        except Exception as e:
+            logger.error(f"API Backend: Task failed for - {goal}: {e}")
+            result_state = {**initial_state, "status": "error", "answer": f"Sorry, something went wrong while working on that: {e}"}
         broadcast_state(result_state)
-        
+
         memory.update_task_status(task_id, result_state['status'])
         logger.info(f"API Backend: Task complete for - {goal}")
         
     threading.Thread(target=execute_task, args=(req.goal,), daemon=True).start()
     return {"status": "Task started", "goal": req.goal}
+
+@app.get("/api/stats")
+async def get_stats():
+    """Live machine stats for the dashboard's system monitor."""
+    import psutil
+    net = psutil.net_io_counters()
+    return {
+        "cpu": psutil.cpu_percent(interval=None),
+        "ram": psutil.virtual_memory().percent,
+        "net_bytes": net.bytes_sent + net.bytes_recv,
+    }
 
 import socket
 

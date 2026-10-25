@@ -51,7 +51,9 @@ def run_autonomous_loop(graph, memory, duration_hours=1):
             "wisdom": [f"Running Autonomous Evolution Cycle {iteration}"],
             "research_notes": None,
             "missing_tool": None,
-            "rejection_count": 0
+            "rejection_count": 0,
+            "summary": None,
+            "answer": None
         }
         
         broadcast_state(initial_state)
@@ -80,7 +82,9 @@ def run_single_goal(graph, memory, goal: str):
         "wisdom": [],
         "research_notes": None,
         "missing_tool": None,
-        "rejection_count": 0
+        "rejection_count": 0,
+        "summary": None,
+        "answer": None
     }
 
     logger.info(f"Running task: {goal}")
@@ -112,7 +116,7 @@ def main(non_interactive=False, one_shot_goal=None, auto=False, auto_hours=1):
 
     if one_shot_goal:
         result_state = run_single_goal(graph, memory, one_shot_goal)
-        print(f"\nFinal Result: {result_state['final_result']}")
+        print(f"\nLaiNUX: {result_state.get('answer') or result_state['final_result']}")
         print(f"Status: {result_state['status']}\n")
         return 0
 
@@ -139,7 +143,7 @@ def main(non_interactive=False, one_shot_goal=None, auto=False, auto_hours=1):
             continue
             
         result_state = run_single_goal(graph, memory, user_input)
-        print(f"\nFinal Result: {result_state['final_result']}")
+        print(f"\nLaiNUX: {result_state.get('answer') or result_state['final_result']}")
         print(f"Status: {result_state['status']}\n")
 
     return 0

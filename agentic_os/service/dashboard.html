@@ -3,923 +3,685 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LaiNUX : NEURAL OS</title>
-    <!-- High-End Graphs: Apache ECharts -->
-    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
-    <!-- Animation: GSAP -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.9.1/gsap.min.js"></script>
-    <!-- 3D Background: Three.js -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <!-- Modern Typography -->
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-    
+    <title>LaiNUX</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
     <style>
         :root {
-            --bg-dark: #05050A;
-            --accent-cyan: #00f2ff;
-            --accent-purple: #9d00ff;
-            --accent-magenta: #ff00ff;
-            --chat-surface: rgba(17, 24, 39, 0.78);
-            --chat-panel: rgba(12, 18, 32, 0.92);
-            --chat-border: rgba(148, 163, 184, 0.25);
-            --chat-user: rgba(34, 197, 94, 0.18);
-            --chat-assistant: rgba(255, 255, 255, 0.06);
-            --glass-bg: rgba(10, 15, 30, 0.65);
-            --glass-border: rgba(0, 242, 255, 0.2);
-            --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
-            --font-main: 'Outfit', sans-serif;
-            --font-mono: 'JetBrains Mono', monospace;
+            --bg: #070a12;
+            --surface: #0d1320;
+            --surface-2: #131c2e;
+            --border: rgba(148, 163, 184, 0.16);
+            --border-strong: rgba(148, 163, 184, 0.3);
+            --text: #e5e7eb;
+            --muted: #94a3b8;
+            --faint: #64748b;
+            --accent: #22d3ee;
+            --accent-soft: rgba(34, 211, 238, 0.12);
+            --user-bubble: #12304a;
+            --ok: #4ade80;
+            --warn: #fbbf24;
+            --err: #f87171;
+            --font: 'Outfit', system-ui, sans-serif;
+            --mono: 'JetBrains Mono', ui-monospace, monospace;
+            --drawer-w: 420px;
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
-        body, html {
-            width: 100vw;
-            height: 100vh;
-            background: var(--bg-dark);
-            color: #fff;
-            font-family: var(--font-main);
-            overflow: hidden;
-        }
-
-        #canvas-container {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            z-index: 0;
-            opacity: 0.6;
-            pointer-events: none;
-        }
-
-        #os-desktop {
-            position: relative;
-            z-index: 10;
-            width: 100%;
+        html, body {
             height: 100%;
-            display: flex;
-            flex-direction: column;
-            padding: 20px;
-            gap: 20px;
-            min-height: 0;
-        }
-
-        /* --- OS Menubar --- */
-        #os-menubar {
-            height: 50px;
-            background: rgba(5, 5, 10, 0.8);
-            backdrop-filter: blur(20px);
-            border-bottom: 1px solid var(--glass-border);
-            border-radius: 12px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 0 25px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
-        }
-
-        .logo {
-            font-size: 1.4rem;
-            font-weight: 700;
-            letter-spacing: 4px;
-            background: linear-gradient(90deg, #fff, var(--accent-cyan));
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-            text-transform: uppercase;
-        }
-
-        .logo span { font-size: 0.8rem; color: var(--accent-purple); -webkit-text-fill-color: var(--accent-purple); }
-
-        #goal-display {
-            font-size: 1rem;
-            color: var(--accent-cyan);
-            font-family: var(--font-mono);
-            text-shadow: 0 0 10px rgba(0, 242, 255, 0.5);
-            letter-spacing: 1px;
-            opacity: 0.8;
-            max-width: 40%;
-            white-space: nowrap;
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font);
             overflow: hidden;
-            text-overflow: ellipsis;
         }
 
-        .sys-tray {
+        button { font: inherit; color: inherit; cursor: pointer; }
+
+        /* --- Top bar --- */
+        .topbar {
+            height: 56px;
             display: flex;
-            gap: 20px;
             align-items: center;
-            font-family: var(--font-mono);
-            font-size: 0.85rem;
-        }
-
-        .status-badge {
-            padding: 4px 12px;
-            border-radius: 20px;
-            background: rgba(0, 255, 128, 0.1);
-            color: #00ff80;
-            border: 1px solid rgba(0, 255, 128, 0.3);
-            font-weight: bold;
-        }
-
-        /* --- Windows Layout --- */
-        #window-area {
-            flex: 1;
-            min-height: 0;
-            display: grid;
-            grid-template-columns: 350px 1fr 380px;
-            grid-template-rows: 1fr 1fr;
-            gap: 20px;
-        }
-
-        .os-window {
-            background: var(--glass-bg);
-            backdrop-filter: blur(25px);
-            border: 1px solid var(--glass-border);
-            border-radius: 16px;
-            box-shadow: var(--glass-shadow);
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            transition: border-color 0.3s, transform 0.3s;
-        }
-
-        .os-window:hover {
-            border-color: var(--accent-cyan);
-            transform: translateY(-2px);
-            box-shadow: 0 10px 40px rgba(0, 242, 255, 0.1);
-        }
-
-        .win-titlebar {
-            background: rgba(0, 0, 0, 0.3);
-            padding: 12px 20px;
-            font-family: var(--font-mono);
-            font-size: 0.75rem;
-            color: var(--accent-cyan);
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            border-bottom: 1px solid rgba(255,255,255,0.05);
-            display: flex;
             justify-content: space-between;
-            align-items: center;
-        }
-
-        .win-content {
-            padding: 20px;
-            flex-grow: 1;
-            overflow-y: auto;
-            scrollbar-width: thin;
-            scrollbar-color: var(--accent-cyan) transparent;
-        }
-        
-        .win-content::-webkit-scrollbar { width: 4px; }
-        .win-content::-webkit-scrollbar-thumb { background: var(--accent-cyan); border-radius: 4px; }
-
-        /* Specific Window Styles */
-        #win-graphs { grid-row: 1 / 3; grid-column: 1; }
-        #win-vision { grid-row: 1; grid-column: 2; position: relative; }
-        #win-logic { grid-row: 2; grid-column: 2; }
-        #win-wisdom { grid-row: 1 / 3; grid-column: 3; }
-
-        body.chat-focus #win-vision {
-            display: none;
-        }
-        body.chat-focus #win-logic {
-            grid-row: 1 / 3;
-            grid-column: 2;
-        }
-        body.chat-focus #logic-wrap {
-            padding: 14px;
-        }
-        body.chat-focus #conversation-stream {
-            min-height: 56vh;
-        }
-
-        /* Graphs */
-        .chart-container {
-            width: 100%;
-            height: 180px;
-            margin-bottom: 15px;
-        }
-        .chart-label {
-            font-size: 0.8rem;
-            color: #aaa;
-            margin-bottom: -15px;
-            font-weight: 600;
-        }
-
-        /* Vision Feed */
-        .vision-img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            border-radius: 8px;
-            border: 1px solid rgba(255,255,255,0.1);
-        }
-        .scanline {
-            position: absolute; width: 100%; height: 2px; background: var(--accent-cyan);
-            opacity: 0.3; top: 0; left: 0; box-shadow: 0 0 10px var(--accent-cyan);
-            animation: scan 3s linear infinite; pointer-events: none;
-        }
-        @keyframes scan { 0% { top: 0; } 100% { top: 100%; } }
-
-        /* Terminal Text */
-        .terminal-text {
-            font-family: var(--font-mono);
-            font-size: 0.85rem;
-            line-height: 1.6;
-            color: #b0b0cc;
-        }
-        .step-active {
-            color: var(--accent-cyan);
-            border-left: 3px solid var(--accent-cyan);
-            padding: 10px 15px;
-            margin: 10px 0;
-            background: linear-gradient(90deg, rgba(0, 242, 255, 0.1), transparent);
-            border-radius: 0 8px 8px 0;
-        }
-        .step-inactive {
-            color: #666;
-            padding: 5px 15px;
-            border-left: 3px solid transparent;
-        }
-
-        /* Tags and Matrix */
-        .wisdom-tag {
-            background: rgba(157, 0, 255, 0.1);
-            border: 1px solid rgba(157, 0, 255, 0.3);
-            border-left: 3px solid var(--accent-purple);
-            padding: 12px;
-            border-radius: 6px;
-            margin-bottom: 12px;
-            font-size: 0.85rem;
-            color: #e0b0ff;
-            line-height: 1.4;
-        }
-        
-        /* Stats */
-        .stat-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-bottom: 20px;
-        }
-        .stat-box {
-            background: rgba(0,0,0,0.3);
-            border-radius: 8px;
-            padding: 10px;
-            border: 1px solid rgba(255,255,255,0.05);
-            text-align: center;
-        }
-        .stat-box span { display: block; font-size: 0.6rem; color: #888; text-transform: uppercase; }
-        .stat-box strong { display: block; font-size: 1.2rem; color: var(--accent-cyan); font-family: var(--font-mono); margin-top: 5px; }
-
-        /* --- Chat Panel (ChatGPT-like) --- */
-        #logic-wrap {
-            display: flex;
-            flex-direction: column;
             gap: 12px;
-            padding: 12px;
+            padding: 0 20px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
         }
-        #conversation-stream {
-            flex: 1;
-            min-height: 0;
-            overflow-y: auto;
-            background: var(--chat-surface);
-            border: 1px solid var(--chat-border);
-            border-radius: 14px;
-            padding: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            scrollbar-width: thin;
-            scrollbar-color: #7dd3fc transparent;
-        }
-        #conversation-stream::-webkit-scrollbar { width: 6px; }
-        #conversation-stream::-webkit-scrollbar-thumb { background: #7dd3fc; border-radius: 8px; }
-        .turn {
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            padding: 10px 12px;
-            border: 1px solid transparent;
-            border-radius: 12px;
-        }
-        .turn.user { background: var(--chat-user); border-color: rgba(74, 222, 128, 0.35); }
-        .turn.assistant { background: var(--chat-assistant); border-color: rgba(255, 255, 255, 0.12); }
-        .turn.system { background: rgba(56, 189, 248, 0.08); border-color: rgba(56, 189, 248, 0.3); }
-        .turn-role {
-            font-size: 0.72rem;
-            letter-spacing: 0.7px;
-            text-transform: uppercase;
-            color: #94a3b8;
-            font-family: var(--font-mono);
-        }
-        .turn-content {
-            font-size: 0.92rem;
-            line-height: 1.55;
-            color: #e5e7eb;
-            white-space: pre-wrap;
-            word-break: break-word;
-        }
-        #pipeline-drawer {
-            background: rgba(8, 12, 24, 0.85);
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            border-radius: 12px;
-            overflow: hidden;
-        }
-        #pipeline-drawer summary {
-            list-style: none;
-            cursor: pointer;
-            padding: 10px 12px;
-            font-family: var(--font-mono);
-            color: #7dd3fc;
-            font-size: 0.8rem;
-            text-transform: uppercase;
-            letter-spacing: 0.9px;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.18);
-            user-select: none;
-        }
-        #pipeline-drawer summary::-webkit-details-marker { display: none; }
-        #log-container {
-            max-height: 180px;
-            overflow-y: auto;
-            padding: 12px;
-        }
+        .logo { font-weight: 700; font-size: 1.15rem; letter-spacing: 3px; }
+        .logo span { color: var(--accent); }
+        .topbar-right { display: flex; align-items: center; gap: 10px; }
 
-        #os-chatbar {
-            width: 100%;
-            background: var(--chat-panel);
-            backdrop-filter: blur(20px);
-            border: 1px solid var(--chat-border);
-            border-radius: 18px;
-            display: flex;
-            flex-direction: column;
-            padding: 12px;
-            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.55);
-            transition: border-color 0.3s, box-shadow 0.3s;
-        }
-        #os-chatbar:focus-within {
-            border-color: #22c55e;
-            box-shadow: 0 10px 24px rgba(34, 197, 94, 0.25);
-        }
-        #chat-toolbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            margin-bottom: 10px;
-            color: #94a3b8;
-            font-size: 0.8rem;
-        }
-        #chat-mode {
+        .status-pill {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            padding: 6px 10px;
+            gap: 7px;
+            font-size: 0.8rem;
+            color: var(--muted);
+            padding: 5px 11px;
+            border: 1px solid var(--border);
             border-radius: 999px;
-            border: 1px solid rgba(34, 197, 94, 0.45);
-            background: rgba(34, 197, 94, 0.12);
-            color: #bbf7d0;
-            font-family: var(--font-mono);
-            font-size: 0.72rem;
-            letter-spacing: 0.7px;
-            text-transform: uppercase;
         }
-        #chat-hint {
-            color: #64748b;
-            font-family: var(--font-mono);
-            font-size: 0.72rem;
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+        .status-pill.working .status-dot { background: var(--accent); animation: pulse 1.2s infinite; }
+        .status-pill.offline .status-dot { background: var(--err); }
+        @keyframes pulse { 50% { opacity: 0.3; } }
+
+        .btn-ghost {
+            background: transparent;
+            border: 1px solid var(--border-strong);
+            border-radius: 10px;
+            padding: 7px 13px;
+            font-size: 0.85rem;
+            color: var(--text);
+            transition: background 0.15s, border-color 0.15s;
         }
-        #chat-focus-toggle {
-            border: 1px solid rgba(125, 211, 252, 0.45);
-            background: rgba(125, 211, 252, 0.08);
-            color: #bae6fd;
-            border-radius: 999px;
-            font-family: var(--font-mono);
-            font-size: 0.68rem;
-            letter-spacing: 0.6px;
-            text-transform: uppercase;
-            padding: 6px 10px;
-            cursor: pointer;
-            transition: all 0.2s ease;
+        .btn-ghost:hover { background: var(--surface-2); }
+        .btn-ghost[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+        /* --- Layout --- */
+        .layout { display: flex; height: calc(100% - 56px); }
+        .chat { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+        .messages { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+        .messages-inner { max-width: 780px; margin: 0 auto; padding: 28px 20px 12px; display: flex; flex-direction: column; gap: 22px; }
+
+        /* --- Welcome --- */
+        .welcome { text-align: center; padding: 10vh 0 0; }
+        .welcome h1 { font-size: 1.8rem; font-weight: 600; margin-bottom: 8px; }
+        .welcome p { color: var(--muted); margin-bottom: 24px; }
+        .suggestions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+        .suggestion {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-size: 0.9rem;
+            color: var(--text);
+            text-align: left;
+            max-width: 260px;
+            transition: border-color 0.15s, background 0.15s;
         }
-        #chat-focus-toggle:hover {
-            background: rgba(125, 211, 252, 0.18);
+        .suggestion:hover { border-color: var(--accent); background: var(--surface-2); }
+
+        /* --- Messages --- */
+        .msg { display: flex; gap: 12px; }
+        .msg.user { justify-content: flex-end; }
+        .msg.user .bubble {
+            background: var(--user-bubble);
+            border-radius: 18px 18px 4px 18px;
+            padding: 10px 15px;
+            max-width: 80%;
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.5;
         }
-        body.chat-focus #chat-focus-toggle {
-            border-color: rgba(34, 197, 94, 0.55);
-            background: rgba(34, 197, 94, 0.14);
-            color: #bbf7d0;
+        .msg-note { font-size: 0.72rem; color: var(--faint); margin-top: 4px; text-align: right; }
+
+        .avatar {
+            flex: none;
+            width: 30px; height: 30px;
+            border-radius: 50%;
+            background: var(--accent-soft);
+            border: 1px solid rgba(34, 211, 238, 0.4);
+            color: var(--accent);
+            display: grid; place-items: center;
+            font-weight: 700; font-size: 0.85rem;
         }
-        #chat-composer {
+        .msg.assistant .body { min-width: 0; flex: 1; padding-top: 4px; }
+        .msg.assistant.error .md { color: var(--err); }
+
+        .md { line-height: 1.6; word-break: break-word; }
+        .md p { margin: 0 0 0.7em; }
+        .md p:last-child { margin-bottom: 0; }
+        .md .md-h { font-weight: 600; }
+        .md ul, .md ol { margin: 0 0 0.7em 1.3em; }
+        .md li { margin: 0.2em 0; }
+        .md code { font-family: var(--mono); font-size: 0.85em; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
+        .md pre { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; overflow-x: auto; margin: 0 0 0.7em; }
+        .md pre code { background: none; padding: 0; }
+
+        .msg-actions { margin-top: 8px; display: flex; gap: 14px; }
+        .link-btn { background: none; border: none; color: var(--faint); font-size: 0.8rem; padding: 0; }
+        .link-btn:hover { color: var(--accent); }
+
+        .thinking { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.92rem; }
+        .dots { display: inline-flex; gap: 4px; }
+        .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: bounce 1.2s infinite; }
+        .dots i:nth-child(2) { animation-delay: 0.15s; }
+        .dots i:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes bounce { 0%, 60%, 100% { opacity: 0.25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+        .thinking-step { font-size: 0.78rem; color: var(--faint); }
+
+        /* --- Composer --- */
+        .composer-wrap { padding: 10px 20px 18px; }
+        .composer {
+            max-width: 780px;
+            margin: 0 auto;
             display: flex;
-            align-items: center;
+            align-items: flex-end;
             gap: 10px;
-            padding: 6px;
-            border-radius: 14px;
-            background: rgba(2, 6, 23, 0.8);
-            border: 1px solid rgba(148, 163, 184, 0.25);
+            background: var(--surface);
+            border: 1px solid var(--border-strong);
+            border-radius: 16px;
+            padding: 8px 8px 8px 16px;
+            transition: border-color 0.15s;
         }
+        .composer:focus-within { border-color: var(--accent); }
         #chat-input {
-            flex-grow: 1;
+            flex: 1;
+            resize: none;
             background: transparent;
             border: none;
-            color: #fff;
-            font-family: var(--font-mono);
-            font-size: 0.95rem;
-            padding: 0 10px;
             outline: none;
+            color: var(--text);
+            font: inherit;
+            font-size: 0.98rem;
+            line-height: 1.5;
+            max-height: 160px;
+            padding: 6px 0;
         }
-        #chat-input::placeholder { color: rgba(255,255,255,0.3); }
+        #chat-input::placeholder { color: var(--faint); }
         #chat-submit {
-            background: linear-gradient(135deg, #22c55e, #16a34a);
-            color: #f0fdf4;
+            flex: none;
             border: none;
-            border-radius: 12px;
-            height: 38px;
-            min-width: 112px;
-            padding: 0 16px;
-            font-family: var(--font-main);
-            font-weight: 700;
-            letter-spacing: 0.7px;
+            border-radius: 11px;
+            background: var(--accent);
+            color: #04121a;
+            font-weight: 600;
+            padding: 8px 16px;
+            transition: opacity 0.15s;
+        }
+        #chat-submit:disabled { opacity: 0.35; cursor: default; }
+        .composer-hint { max-width: 780px; margin: 6px auto 0; font-size: 0.72rem; color: var(--faint); text-align: center; }
+
+        /* --- Details drawer --- */
+        .drawer {
+            flex: none;
+            width: 0;
+            overflow: hidden;
+            border-left: 1px solid var(--border);
+            background: var(--surface);
+            transition: width 0.22s ease;
+        }
+        body.drawer-open .drawer { width: var(--drawer-w); }
+        .drawer-inner { width: var(--drawer-w); height: 100%; display: flex; flex-direction: column; }
+        .drawer-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 16px 18px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        .drawer-title { font-weight: 600; }
+        .drawer-sub { font-size: 0.8rem; color: var(--muted); margin-top: 3px; word-break: break-word; }
+        .icon-btn { background: none; border: none; color: var(--muted); font-size: 1.3rem; line-height: 1; padding: 2px 6px; border-radius: 6px; }
+        .icon-btn:hover { background: var(--surface-2); color: var(--text); }
+        .drawer-body { flex: 1; overflow-y: auto; padding: 8px 18px 20px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+
+        .section { border-bottom: 1px solid var(--border); padding: 10px 0; }
+        .section > summary {
+            list-style: none;
             cursor: pointer;
-            transition: all 0.3s;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: 4px 0;
+            user-select: none;
         }
-        #chat-submit:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 0 16px rgba(34, 197, 94, 0.55);
-        }
+        .section > summary::-webkit-details-marker { display: none; }
+        .section > summary::before { content: '▸'; display: inline-block; width: 14px; transition: transform 0.15s; }
+        .section[open] > summary::before { transform: rotate(90deg); }
+        .section-body { padding: 8px 0 4px; font-size: 0.88rem; line-height: 1.55; }
+        .empty { color: var(--faint); font-size: 0.85rem; }
 
-        @media (max-width: 1180px) {
-            #window-area {
-                grid-template-columns: 1fr;
-                grid-template-rows: auto auto auto auto;
-                overflow-y: auto;
-            }
-            #win-graphs, #win-vision, #win-logic, #win-wisdom {
-                grid-row: auto;
-                grid-column: 1;
-                min-height: 280px;
-            }
-            #conversation-stream { min-height: 240px; }
-            #log-container { max-height: 160px; }
+        .steps { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+        .step { display: flex; gap: 10px; }
+        .step-icon { flex: none; width: 18px; text-align: center; color: var(--faint); }
+        .step.done .step-icon { color: var(--ok); }
+        .step.active .step-icon { color: var(--accent); }
+        .step-text { color: var(--text); word-break: break-word; }
+        .step.pending .step-text { color: var(--faint); }
+        .step-out { margin-top: 4px; }
+        .step-out summary { cursor: pointer; font-size: 0.75rem; color: var(--faint); }
+        .step-out pre, .raw {
+            font-family: var(--mono);
+            font-size: 0.72rem;
+            color: var(--muted);
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px;
+            margin-top: 4px;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 220px;
+            overflow-y: auto;
         }
+        .wisdom { border-left: 2px solid var(--accent); padding: 4px 0 4px 10px; margin-bottom: 8px; color: var(--muted); }
+        .label { font-size: 0.72rem; color: var(--faint); text-transform: uppercase; letter-spacing: 0.6px; margin: 10px 0 4px; }
 
+        .meter { display: grid; grid-template-columns: 52px 1fr 64px; align-items: center; gap: 10px; margin: 6px 0; font-size: 0.8rem; }
+        .meter-name { color: var(--muted); }
+        .meter-val { font-family: var(--mono); text-align: right; color: var(--text); }
+        .meter svg { width: 100%; height: 30px; color: var(--accent); }
+        #vision-feed { width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-top: 6px; }
+
+        .backdrop { display: none; }
+
+        @media (max-width: 900px) {
+            .drawer {
+                position: fixed;
+                top: 0; right: 0; bottom: 0;
+                z-index: 20;
+                width: min(100vw, var(--drawer-w));
+                transform: translateX(100%);
+                transition: transform 0.22s ease;
+            }
+            body.drawer-open .drawer { width: min(100vw, var(--drawer-w)); transform: none; }
+            .drawer-inner { width: 100%; }
+            body.drawer-open .backdrop { display: block; position: fixed; inset: 0; z-index: 15; background: rgba(0, 0, 0, 0.5); }
+            .topbar { padding: 0 16px; }
+            .messages-inner { padding: 20px 16px 12px; }
+            .composer-wrap { padding: 8px 16px 14px; }
+            .status-text { display: none; }
+        }
     </style>
 </head>
 <body>
-    <div id="canvas-container"></div>
-    
-    <div id="os-desktop">
-        <!-- Header -->
-        <header id="os-menubar">
-            <div class="logo">LaiNUX <span>v2.5 // Neural Core</span></div>
-            <div id="goal-display">Waiting for secure neural uplink...</div>
-            <div class="sys-tray">
-                <span>Iteration: <span id="hdr-iter" style="color:var(--accent-magenta)">0</span></span>
-                <span id="hdr-status" class="status-badge">STANDBY</span>
-                <span id="clock">00:00:00</span>
-            </div>
-        </header>
+    <header class="topbar">
+        <div class="logo">Lai<span>NUX</span></div>
+        <div class="topbar-right">
+            <span id="status-pill" class="status-pill"><span class="status-dot"></span><span id="status-text" class="status-text">Ready</span></span>
+            <button id="details-toggle" class="btn-ghost" type="button" aria-pressed="false" aria-controls="drawer">Details</button>
+        </div>
+    </header>
 
-        <!-- Main Workspace -->
-        <div id="window-area">
-            
-            <!-- Left: High-End Monitoring -->
-            <div class="os-window" id="win-graphs">
-                <div class="win-titlebar">Architecture Telemetry <span style="color:#00ff80">●</span></div>
-                <div class="win-content">
-                    <div class="stat-grid">
-                        <div class="stat-box"><span>Neural Depth</span><strong id="evo-depth">94%</strong></div>
-                        <div class="stat-box"><span>Self-Healing</span><strong id="heal-stat" style="color:#00ff80">ACTIVE</strong></div>
-                    </div>
-                    
-                    <div class="chart-label">SYNAPTIC CPU LOAD</div>
-                    <div id="chart-cpu" class="chart-container"></div>
-
-                    <div class="chart-label">QUANTUM MEMORY STATE</div>
-                    <div id="chart-ram" class="chart-container"></div>
-                    
-                    <div class="chart-label">NETWORK I/O FREQUENCY</div>
-                    <div id="chart-net" class="chart-container"></div>
-                </div>
-            </div>
-
-            <!-- Center Top: Vision / Context Array -->
-            <div class="os-window" id="win-vision">
-                <div class="win-titlebar">Vision / Environment Replay <span>[LIVE FEED]</span></div>
-                <div class="win-content" style="padding: 10px; position: relative;">
-                    <img id="vision-feed" class="vision-img" src="/logs/vision_captured.png" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiMwYTBmMWMiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZmlsbD0iIzMzNCIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxNHB4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+Tk8gVklTSU9OIEZFRUQgQVZBSUxBQkxFPC90ZXh0Pjwvc3ZnPg=='">
-                    <div class="scanline"></div>
-                </div>
-            </div>
-
-            <!-- Center Bottom: Execution Logs -->
-            <div class="os-window" id="win-logic">
-                <div class="win-titlebar">Conversation Workspace <span id="pipeline-status" style="color:#aaa">IDLE</span></div>
-                <div class="win-content" id="logic-wrap">
-                    <div id="conversation-stream">
-                        <div class="turn system">
-                            <div class="turn-role">System</div>
-                            <div class="turn-content">Ready. Ask in natural language. I will execute and explain results.</div>
+    <div class="layout">
+        <main class="chat">
+            <div id="messages" class="messages">
+                <div id="messages-inner" class="messages-inner">
+                    <div id="welcome" class="welcome">
+                        <h1>Hi, I'm LaiNUX</h1>
+                        <p>Ask me about your files, your system, or anything else.</p>
+                        <div class="suggestions">
+                            <button class="suggestion" type="button">How many files are in os_root/Images?</button>
+                            <button class="suggestion" type="button">Which is the largest file in os_root/Audio?</button>
+                            <button class="suggestion" type="button">What is my CPU and RAM usage right now?</button>
                         </div>
                     </div>
-                    <details id="pipeline-drawer">
-                        <summary>Execution Trace</summary>
-                        <div class="terminal-text" id="log-container">
-                            <div style="opacity: 0.5;">> Agentic OS Systems Initialized...</div>
+                </div>
+            </div>
+
+            <div class="composer-wrap">
+                <form id="composer" class="composer">
+                    <textarea id="chat-input" rows="1" placeholder="Message LaiNUX..." autocomplete="off"></textarea>
+                    <button id="chat-submit" type="submit" disabled>Send</button>
+                </form>
+                <div class="composer-hint">Enter to send · Shift+Enter for a new line · open Details to see how answers are worked out</div>
+            </div>
+        </main>
+
+        <div class="backdrop" id="backdrop"></div>
+
+        <aside id="drawer" class="drawer" aria-hidden="true">
+            <div class="drawer-inner">
+                <div class="drawer-head">
+                    <div>
+                        <div class="drawer-title">Details</div>
+                        <div class="drawer-sub" id="drawer-sub">No request yet</div>
+                    </div>
+                    <button id="drawer-close" class="icon-btn" type="button" aria-label="Close details">×</button>
+                </div>
+                <div class="drawer-body">
+                    <details class="section" open>
+                        <summary>Steps</summary>
+                        <div class="section-body" id="sec-steps"><div class="empty">Ask something to see the steps LaiNUX takes.</div></div>
+                    </details>
+                    <details class="section" open>
+                        <summary>What happened</summary>
+                        <div class="section-body" id="sec-report"><div class="empty">A plain-language report appears here when a request finishes.</div></div>
+                    </details>
+                    <details class="section">
+                        <summary>What I learned</summary>
+                        <div class="section-body" id="sec-learned"><div class="empty">Nothing yet.</div></div>
+                    </details>
+                    <details class="section">
+                        <summary>Raw result</summary>
+                        <div class="section-body" id="sec-raw"><div class="empty">Nothing yet.</div></div>
+                    </details>
+                    <details class="section" id="sec-monitor-wrap">
+                        <summary>System monitor</summary>
+                        <div class="section-body">
+                            <div class="meter"><span class="meter-name">CPU</span><svg id="spark-cpu" viewBox="0 0 100 30" preserveAspectRatio="none"></svg><span class="meter-val" id="val-cpu">–</span></div>
+                            <div class="meter"><span class="meter-name">RAM</span><svg id="spark-ram" viewBox="0 0 100 30" preserveAspectRatio="none"></svg><span class="meter-val" id="val-ram">–</span></div>
+                            <div class="meter"><span class="meter-name">Network</span><svg id="spark-net" viewBox="0 0 100 30" preserveAspectRatio="none"></svg><span class="meter-val" id="val-net">–</span></div>
+                            <div id="vision-wrap" hidden>
+                                <div class="label">Last screen capture</div>
+                                <img id="vision-feed" alt="Last screen capture taken by LaiNUX">
+                            </div>
                         </div>
                     </details>
                 </div>
             </div>
-
-            <!-- Right: Wisdom Forge & Human Summary -->
-            <div class="os-window" id="win-wisdom">
-                <div class="win-titlebar">
-                    <div style="display: flex; gap: 15px;">
-                        <span id="tab-wisdom-btn" style="cursor: pointer; color: var(--accent-cyan); border-bottom: 2px solid var(--accent-cyan); padding-bottom: 2px;">NEURAL WISDOM</span>
-                        <span id="tab-summary-btn" style="cursor: pointer; color: #888; border-bottom: 2px solid transparent; padding-bottom: 2px;">FINAL DECISION</span>
-                    </div>
-                </div>
-                <div class="win-content">
-                    <div id="tab-wisdom-content">
-                        <div style="font-size: 0.7rem; color: #888; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 1px;">Synthesized Knowledge</div>
-                        <div id="wisdom-container">
-                            <div class="wisdom-tag">Awaiting persistent memory extraction...</div>
-                        </div>
-                        
-                        <div style="font-size: 0.7rem; color: #888; margin: 25px 0 10px 0; text-transform: uppercase; letter-spacing: 1px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px;">Diagnostic Subroutine</div>
-                        <div id="healing-logs" class="terminal-text" style="color: #00ff80; font-size: 0.75rem;">
-                            [SYS] Integrity seals nominal.
-                        </div>
-                    </div>
-                    
-                    <div id="tab-summary-content" style="display: none;">
-                        <div style="font-size: 0.7rem; color: #888; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 1px;">Human-Readable Explanation</div>
-                        <div id="human-summary-container" class="terminal-text" style="color: #fff; line-height: 1.6; font-size: 0.95rem;">
-                            No final decision processed yet.
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- Chat Input Area -->
-        <div id="os-chatbar">
-            <div id="chat-toolbar">
-                <span id="chat-mode">LaiNUX Assistant</span>
-                <span id="chat-hint">Tap chat to expand middle and hide live feed</span>
-                <button id="chat-focus-toggle" type="button">Focus Chat</button>
-            </div>
-            <div id="chat-composer">
-                <input type="text" id="chat-input" placeholder="Message LaiNUX...">
-                <button id="chat-submit">EXECUTE</button>
-            </div>
-        </div>
+        </aside>
     </div>
 
     <script>
-        // --- 1. CLOCK ---
-        setInterval(() => {
-            document.getElementById('clock').innerText = new Date().toLocaleTimeString('en-US', {hour12: false});
-        }, 1000);
+        const $ = (id) => document.getElementById(id);
 
-        // --- 2. GSAP INTRO ANIMATION ---
-        gsap.from("#os-menubar", { y: -50, opacity: 0, duration: 1, ease: "power3.out" });
-        gsap.from(".os-window", {
-            y: 40, opacity: 0, duration: 0.8, stagger: 0.15, 
-            ease: "back.out(1.2)", delay: 0.3
-        });
+        const escapeHtml = (value) => String(value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
 
-        // --- 3. HIGH-END ECHARTS SETUP ---
-        const commonChartOptions = {
-            backgroundColor: 'transparent',
-            tooltip: { trigger: 'axis', axisPointer: { type: 'cross', label: { backgroundColor: '#6a7985' } } },
-            grid: { left: '0%', right: '0%', bottom: '0%', top: '10%', containLabel: false },
-            xAxis: { type: 'category', boundaryGap: false, data: Array.from({length: 40}, (_,i)=>i), show: false },
-            yAxis: { type: 'value', show: false, max: 100 }
-        };
-
-        const createGradient = (c1, c2) => new echarts.graphic.LinearGradient(0, 0, 0, 1, [{offset: 0, color: c1}, {offset: 1, color: c2}]);
-
-        // CPU Chart
-        const cpuChart = echarts.init(document.getElementById('chart-cpu'));
-        let cpuData = Array(40).fill(0);
-        cpuChart.setOption({
-            ...commonChartOptions,
-            series: [{
-                name: 'CPU', type: 'line', smooth: 0.4, symbol: 'none',
-                lineStyle: { width: 2, color: '#00f2ff', shadowColor: '#00f2ff', shadowBlur: 10 },
-                areaStyle: { color: createGradient('rgba(0, 242, 255, 0.5)', 'rgba(0, 242, 255, 0)') },
-                data: cpuData
-            }]
-        });
-
-        // RAM Chart
-        const ramChart = echarts.init(document.getElementById('chart-ram'));
-        let ramData = Array(40).fill(40);
-        ramChart.setOption({
-            ...commonChartOptions,
-            series: [{
-                name: 'RAM', type: 'line', smooth: 0.4, symbol: 'none',
-                lineStyle: { width: 2, color: '#9d00ff', shadowColor: '#9d00ff', shadowBlur: 10 },
-                areaStyle: { color: createGradient('rgba(157, 0, 255, 0.5)', 'rgba(157, 0, 255, 0)') },
-                data: ramData
-            }]
-        });
-
-        // Network Chart
-        const netChart = echarts.init(document.getElementById('chart-net'));
-        let netData = Array(40).fill(0);
-        netChart.setOption({
-            ...commonChartOptions,
-            series: [{
-                name: 'NET', type: 'line', smooth: 0.4, symbol: 'none',
-                lineStyle: { width: 2, color: '#ff00ff', shadowColor: '#ff00ff', shadowBlur: 10 },
-                areaStyle: { color: createGradient('rgba(255, 0, 255, 0.5)', 'rgba(255, 0, 255, 0)') },
-                data: netData
-            }]
-        });
-
-        // Resize charts on window resize
-        window.addEventListener('resize', () => { cpuChart.resize(); ramChart.resize(); netChart.resize(); });
-
-        // Chart Auto-Updater (Simulation mixed with actual WS events if available)
-        setInterval(() => {
-            const cpuNoise = Math.max(0, Math.min(100, (cpuData[39] || 20) + (Math.random()*20 - 10)));
-            cpuData.shift(); cpuData.push(window.measuredCPU || cpuNoise);
-            cpuChart.setOption({series: [{data: cpuData}]});
-
-            const ramNoise = Math.max(20, Math.min(80, (ramData[39] || 40) + (Math.random()*4 - 2)));
-            ramData.shift(); ramData.push(ramNoise);
-            ramChart.setOption({series: [{data: ramData}]});
-
-            const netNoise = Math.random() > 0.8 ? Math.random() * 80 + 20 : Math.random() * 10;
-            netData.shift(); netData.push(netNoise);
-            netChart.setOption({series: [{data: netData}]});
-        }, 1000);
-
-
-        // --- 4. WEBSOCKET SYNC ---
-        const ws = new WebSocket('ws://' + window.location.host + '/ws');
-        let currentPlanLength = 0;
-        let lastFinalSignature = "";
-
-        const escapeHtml = (value) => {
-            return String(value)
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/\"/g, "&quot;")
-                .replace(/'/g, "&#039;");
-        };
-
-        const formatToolOutput = (value) => {
+        const formatOutput = (value) => {
             if (value === null || value === undefined) return "";
-            if (typeof value === "string") return escapeHtml(value);
+            if (typeof value === "string") return value.trim();
+            try { return JSON.stringify(value, null, 2); } catch (_err) { return String(value); }
+        };
+
+        // --- Minimal, safe markdown (input is escaped first) ---
+        const inlineMd = (text) => escapeHtml(text)
+            .replace(/`([^`]+)`/g, '<code>$1</code>')
+            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+            .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
+
+        const renderMarkdown = (src) => {
+            let html = '';
+            String(src || '').replace(/\r\n/g, '\n').split('```').forEach((block, i) => {
+                if (i % 2 === 1) {
+                    const body = block.replace(/^[\w-]*\n/, '').replace(/\n$/, '');
+                    html += `<pre><code>${escapeHtml(body)}</code></pre>`;
+                    return;
+                }
+                let list = null;
+                let para = [];
+                const flushPara = () => { if (para.length) { html += `<p>${para.map(inlineMd).join('<br>')}</p>`; para = []; } };
+                const closeList = () => { if (list) { html += `</${list}>`; list = null; } };
+                block.split('\n').forEach((line) => {
+                    const ul = line.match(/^\s*[-*•]\s+(.*)$/);
+                    const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+                    const heading = line.match(/^\s*#{1,6}\s+(.*)$/);
+                    if (ul || ol) {
+                        flushPara();
+                        const type = ul ? 'ul' : 'ol';
+                        if (list !== type) { closeList(); html += `<${type}>`; list = type; }
+                        html += `<li>${inlineMd((ul || ol)[1])}</li>`;
+                    } else if (heading) {
+                        flushPara(); closeList();
+                        html += `<p class="md-h">${inlineMd(heading[1])}</p>`;
+                    } else if (!line.trim()) {
+                        flushPara(); closeList();
+                    } else {
+                        closeList();
+                        para.push(line);
+                    }
+                });
+                flushPara(); closeList();
+            });
+            return html;
+        };
+
+        // --- Chat state ---
+        const tasks = [];
+        let taskSeq = 0;
+        let selectedTaskId = null;
+        let wsConnected = false;
+
+        const scrollToBottom = () => { const box = $('messages'); box.scrollTop = box.scrollHeight; };
+
+        const hideWelcome = () => { const w = $('welcome'); if (w) w.remove(); };
+
+        const addUserMessage = (text, note) => {
+            hideWelcome();
+            const row = document.createElement('div');
+            row.className = 'msg user';
+            row.innerHTML = `<div><div class="bubble"></div>${note ? `<div class="msg-note">${escapeHtml(note)}</div>` : ''}</div>`;
+            row.querySelector('.bubble').textContent = text;
+            $('messages-inner').appendChild(row);
+            scrollToBottom();
+        };
+
+        const createTask = (goal, source) => {
+            const task = { id: ++taskSeq, goal, source, state: null, done: false, el: null };
+            const row = document.createElement('div');
+            row.className = 'msg assistant';
+            row.innerHTML = `
+                <div class="avatar">L</div>
+                <div class="body">
+                    <div class="thinking"><span class="dots"><i></i><i></i><i></i></span><span>Thinking…</span><span class="thinking-step"></span></div>
+                </div>`;
+            $('messages-inner').appendChild(row);
+            task.el = row;
+            tasks.push(task);
+            selectedTaskId = task.id;
+            scrollToBottom();
+            updateStatus();
+            renderDrawer();
+            return task;
+        };
+
+        const updateThinking = (task) => {
+            const stepNode = task.el.querySelector('.thinking-step');
+            const st = task.state;
+            if (!stepNode || !st || !st.plan || !st.plan.length) return;
+            const current = Math.min((st.current_step_index || 0) + 1, st.plan.length);
+            stepNode.textContent = `step ${current} of ${st.plan.length}`;
+        };
+
+        const resolveTask = (task, answer, isError) => {
+            task.done = true;
+            task.el.classList.toggle('error', !!isError);
+            const body = task.el.querySelector('.body');
+            body.innerHTML = `
+                <div class="md">${renderMarkdown(answer)}</div>
+                <div class="msg-actions">
+                    <button class="link-btn" type="button" data-action="details">Show details</button>
+                    <button class="link-btn" type="button" data-action="copy">Copy</button>
+                </div>`;
+            body.querySelector('[data-action="details"]').addEventListener('click', () => {
+                selectedTaskId = task.id;
+                setDrawer(true);
+            });
+            body.querySelector('[data-action="copy"]').addEventListener('click', (e) => {
+                navigator.clipboard && navigator.clipboard.writeText(answer).then(() => {
+                    e.target.textContent = 'Copied';
+                    setTimeout(() => { e.target.textContent = 'Copy'; }, 1200);
+                });
+            });
+            scrollToBottom();
+            updateStatus();
+            if (selectedTaskId === task.id) renderDrawer();
+        };
+
+        const updateStatus = () => {
+            const pill = $('status-pill');
+            const pending = tasks.filter(t => !t.done).length;
+            pill.classList.toggle('offline', !wsConnected);
+            pill.classList.toggle('working', wsConnected && pending > 0);
+            $('status-text').textContent = !wsConnected ? 'Reconnecting…' : (pending ? 'Working…' : 'Ready');
+        };
+
+        // --- Details drawer ---
+        const setDrawer = (open) => {
+            document.body.classList.toggle('drawer-open', open);
+            $('drawer').setAttribute('aria-hidden', String(!open));
+            $('details-toggle').setAttribute('aria-pressed', String(open));
+            if (open) { renderDrawer(); pollStats(); }
+        };
+
+        const renderDrawer = () => {
+            if (!document.body.classList.contains('drawer-open')) return;
+            const task = tasks.find(t => t.id === selectedTaskId) || tasks[tasks.length - 1];
+            if (!task) return;
+            const st = task.state || {};
+            $('drawer-sub').textContent = `${task.done ? (st.status === 'error' ? 'Failed' : 'Done') : 'Working'} · ${task.goal}`;
+
+            const plan = st.plan || [];
+            const outputs = st.tool_outputs || [];
+            const idx = st.current_step_index || 0;
+            let stepsHtml = '';
+            if (st.research_notes) {
+                stepsHtml += `<div class="label">Research notes</div><div class="raw">${escapeHtml(formatOutput(st.research_notes))}</div><div class="label">Plan</div>`;
+            }
+            stepsHtml += plan.length ? `<ol class="steps">${plan.map((step, i) => {
+                const done = i < idx || task.done;
+                const active = !done && i === idx;
+                const cls = done ? 'done' : (active ? 'active' : 'pending');
+                const icon = done ? '✓' : (active ? '●' : '○');
+                const out = outputs[i];
+                const outHtml = (out !== undefined && out !== null && out !== '')
+                    ? `<details class="step-out"><summary>Output</summary><pre>${escapeHtml(formatOutput(out))}</pre></details>` : '';
+                return `<li class="step ${cls}"><span class="step-icon">${icon}</span><div><div class="step-text">${escapeHtml(step)}</div>${outHtml}</div></li>`;
+            }).join('')}</ol>` : `<div class="empty">${task.done ? 'No steps were recorded.' : 'Planning…'}</div>`;
+            $('sec-steps').innerHTML = stepsHtml;
+
+            $('sec-report').innerHTML = st.summary
+                ? `<div class="md">${renderMarkdown(st.summary)}</div>`
+                : `<div class="empty">${task.done ? 'No report for this request.' : 'Appears when the request finishes.'}</div>`;
+
+            const wisdom = (st.wisdom || []).filter(Boolean);
+            let learned = wisdom.map(w => `<div class="wisdom">${escapeHtml(w)}</div>`).join('');
+            if (st.reflection) learned += `<div class="label">Reflection</div><div>${escapeHtml(st.reflection)}</div>`;
+            $('sec-learned').innerHTML = learned || '<div class="empty">Nothing yet.</div>';
+
+            $('sec-raw').innerHTML = st.final_result
+                ? `<div class="raw">${escapeHtml(formatOutput(st.final_result))}</div>`
+                : '<div class="empty">Nothing yet.</div>';
+        };
+
+        $('details-toggle').addEventListener('click', () => setDrawer(!document.body.classList.contains('drawer-open')));
+        $('drawer-close').addEventListener('click', () => setDrawer(false));
+        $('backdrop').addEventListener('click', () => setDrawer(false));
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setDrawer(false); });
+
+        // --- System monitor (real stats, polled only while the drawer is open) ---
+        const history = { cpu: [], ram: [], net: [] };
+        let lastNet = null;
+        let statsTimer = null;
+
+        const sparkline = (svg, data, max) => {
+            if (data.length < 2) return;
+            const top = max || Math.max(1, ...data);
+            const pts = data.map((v, i) => `${(i / (data.length - 1)) * 100},${29 - (v / top) * 27}`).join(' ');
+            svg.innerHTML = `<polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+        };
+
+        const pushPoint = (arr, v) => { arr.push(v); if (arr.length > 40) arr.shift(); };
+
+        const formatRate = (bytesPerSec) => bytesPerSec > 1048576
+            ? `${(bytesPerSec / 1048576).toFixed(1)} MB/s` : `${Math.round(bytesPerSec / 1024)} KB/s`;
+
+        const pollStats = async () => {
+            clearTimeout(statsTimer);
+            if (!document.body.classList.contains('drawer-open')) return;
             try {
-                return escapeHtml(JSON.stringify(value, null, 2));
+                const res = await fetch('/api/stats');
+                const s = await res.json();
+                const now = performance.now();
+                pushPoint(history.cpu, s.cpu);
+                pushPoint(history.ram, s.ram);
+                if (lastNet) pushPoint(history.net, Math.max(0, (s.net_bytes - lastNet.bytes) / ((now - lastNet.t) / 1000)));
+                lastNet = { bytes: s.net_bytes, t: now };
+                $('val-cpu').textContent = `${Math.round(s.cpu)}%`;
+                $('val-ram').textContent = `${Math.round(s.ram)}%`;
+                if (history.net.length) $('val-net').textContent = formatRate(history.net[history.net.length - 1]);
+                sparkline($('spark-cpu'), history.cpu, 100);
+                sparkline($('spark-ram'), history.ram, 100);
+                sparkline($('spark-net'), history.net);
+            } catch (_err) { /* backend unavailable; try again on next tick */ }
+            statsTimer = setTimeout(pollStats, 2000);
+        };
+
+        // --- WebSocket: live task updates ---
+        const handleState = (state) => {
+            if (!state || !state.goal) return;
+            let task = tasks.find(t => !t.done && t.goal === state.goal);
+            if (!task) {
+                // Started from the terminal or the autonomous loop: show it in the chat too.
+                if (state.answer) return;
+                addUserMessage(state.goal, 'from terminal');
+                task = createTask(state.goal, 'terminal');
+            }
+            task.state = state;
+            updateThinking(task);
+            if (state.status === 'error') resolveTask(task, state.answer || 'Sorry, something went wrong.', true);
+            else if (state.answer) resolveTask(task, state.answer, false);
+            else if (selectedTaskId === task.id) renderDrawer();
+
+            const outputs = state.tool_outputs || [];
+            const last = outputs[outputs.length - 1];
+            if (typeof last === 'string' && last.includes('Vision: Screen captured')) {
+                $('vision-wrap').hidden = false;
+                $('vision-feed').src = '/logs/vision_captured.png?t=' + Date.now();
+            }
+        };
+
+        const connect = () => {
+            const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+            ws.onopen = () => { wsConnected = true; updateStatus(); };
+            ws.onmessage = (event) => { try { handleState(JSON.parse(event.data)); } catch (err) { console.error(err); } };
+            ws.onclose = () => { wsConnected = false; updateStatus(); setTimeout(connect, 2000); };
+        };
+        connect();
+
+        // --- Sending messages ---
+        const input = $('chat-input');
+        const submitBtn = $('chat-submit');
+
+        const autosize = () => {
+            input.style.height = 'auto';
+            input.style.height = Math.min(input.scrollHeight, 160) + 'px';
+            submitBtn.disabled = !input.value.trim();
+        };
+
+        const send = async (text) => {
+            const goal = text.trim();
+            if (!goal) return;
+            addUserMessage(goal);
+            const task = createTask(goal, 'chat');
+            try {
+                const res = await fetch('/api/run_task', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ goal })
+                });
+                const data = await res.json();
+                if (data.error) resolveTask(task, `Sorry, I can't do that right now: ${data.error}`, true);
             } catch (_err) {
-                return escapeHtml(String(value));
+                resolveTask(task, "I couldn't reach the LaiNUX backend. Make sure it's running, then try again.", true);
             }
         };
 
-        const appendChatMessage = (role, text) => {
-            const thread = document.getElementById('conversation-stream');
-            const turn = document.createElement('div');
-            turn.className = `turn ${role}`;
-
-            const roleNode = document.createElement('div');
-            roleNode.className = 'turn-role';
-            roleNode.innerText = role === 'user' ? 'You' : (role === 'assistant' ? 'LaiNUX' : 'System');
-
-            const contentNode = document.createElement('div');
-            contentNode.className = 'turn-content';
-            contentNode.innerText = text;
-
-            turn.appendChild(roleNode);
-            turn.appendChild(contentNode);
-            thread.appendChild(turn);
-            thread.scrollTop = thread.scrollHeight;
-        };
-
-        const setChatFocus = (enabled) => {
-            document.body.classList.toggle('chat-focus', enabled);
-            const toggleBtn = document.getElementById('chat-focus-toggle');
-            toggleBtn.innerText = enabled ? 'Exit Focus' : 'Focus Chat';
-        };
-
-        const toggleChatFocus = () => {
-            setChatFocus(!document.body.classList.contains('chat-focus'));
-        };
-
-        ws.onmessage = (event) => {
-            const state = JSON.parse(event.data);
-            
-            // Header Updates
-            if(state.goal) document.getElementById('goal-display').innerText = "> " + state.goal;
-            const statusNode = document.getElementById('hdr-status');
-            statusNode.innerText = state.status.toUpperCase();
-            
-            // Artificial CPU spike on processing
-            if(state.status === "processing") window.measuredCPU = 85 + Math.random()*15;
-            else window.measuredCPU = 10 + Math.random()*15;
-
-            // Plan / Logic Updates
-            if(state.plan) {
-                const logBox = document.getElementById('log-container');
-                const wasScrolledToBottom = logBox.scrollHeight - logBox.clientHeight <= logBox.scrollTop + 10;
-                
-                logBox.innerHTML = state.plan.map((step, i) => {
-                    const isActive = i === state.current_step_index;
-                    const isDone = i < state.current_step_index;
-                    const cName = isActive ? 'step-active' : (isDone ? '' : 'step-inactive');
-                    const icon = isDone ? '✅' : (isActive ? '⚡' : '⏳');
-                    
-                    return `
-                        <div class="${cName}" style="margin-bottom: 12px; border-left: ${isActive ? '3px solid var(--accent-cyan)' : '3px solid transparent'}; padding-left: 15px;">
-                            <div style="font-weight: bold; color: ${isActive ? 'var(--accent-cyan)' : (isDone ? '#fff' : '#444')};">
-                                ${icon} ${step}
-                            </div>
-                            ${state.tool_outputs[i] ? `
-                                <div style="font-size: 0.75rem; color: #88a; margin-top: 4px; padding: 4px 8px; background: rgba(0,0,0,0.2); border-radius: 4px;">
-                                    <pre style="white-space: pre-wrap; font-family: var(--font-mono); margin: 0;">${formatToolOutput(state.tool_outputs[i])}</pre>
-                                </div>
-                            ` : (isActive ? '<div style="font-size: 0.7rem; color: #668; margin-top: 4px; font-style: italic;">Processing neural sequence...</div>' : '')}
-                        </div>
-                    `;
-                }).join('');
-
-                // Display Final Output prominently if finished
-                if(state.status === "finished" && state.final_result) {
-                    logBox.innerHTML += `
-                        <div style="margin-top: 20px; border: 1px solid var(--accent-cyan); border-radius: 8px; padding: 15px; background: rgba(0, 242, 255, 0.05);">
-                            <div style="font-size: 0.7rem; color: var(--accent-cyan); text-transform: uppercase; margin-bottom: 8px; font-weight: bold;">Final Output Decision</div>
-                            <div style="color: #fff; font-size: 0.9rem; white-space: pre-wrap;">${escapeHtml(state.final_result)}</div>
-                        </div>
-                    `;
-                }
-
-                // GSAP animate new steps
-                if(state.plan.length > currentPlanLength) {
-                    gsap.from(".step-active", { x: -20, opacity: 0, duration: 0.4, ease: "power2.out" });
-                    currentPlanLength = state.plan.length;
-                }
-                
-                if (wasScrolledToBottom) logBox.scrollTop = logBox.scrollHeight;
-            }
-
-            // Wisdom / Matrix
-            if(state.wisdom) {
-                document.getElementById('wisdom-container').innerHTML = state.wisdom.map(w => `<div class="wisdom-tag">${w}</div>`).join('');
-                const iterMatch = state.wisdom.join(" ").match(/Cycle (\d+)/);
-                if(iterMatch) {
-                    document.getElementById('hdr-iter').innerText = iterMatch[1];
-                    const depth = 94 + (parseInt(iterMatch[1]) * 0.5);
-                    document.getElementById('evo-depth').innerText = depth.toFixed(1) + "%";
-                }
-            }
-
-            // Self-Healing
-            if(state.reflection) {
-                document.getElementById('healing-logs').innerText = `[REFLECT] ${state.reflection}`;
-            }
-
-            // Human Summary
-            if(state.summary) {
-                const summaryBox = document.getElementById('human-summary-container');
-                summaryBox.innerText = state.summary;
-                
-                // Automatically switch to the "Final Decision" tab when a summary arrives
-                const summaryBtn = document.getElementById('tab-summary-btn');
-                if (summaryBtn.style.color === "rgb(136, 136, 136)" || summaryBtn.style.color === "#888") {
-                    summaryBtn.click();
-                }
-
-                const summarySignature = `${state.goal || ''}|${state.summary}`;
-                if (summarySignature !== lastFinalSignature) {
-                    appendChatMessage('assistant', state.summary);
-                    lastFinalSignature = summarySignature;
-                }
-            } else if (state.status === "finished" && state.final_result) {
-                const finalSignature = `${state.goal || ''}|${state.final_result}`;
-                if (finalSignature !== lastFinalSignature) {
-                    appendChatMessage('assistant', state.final_result);
-                    lastFinalSignature = finalSignature;
-                }
-            }
-
-            if(state.rejection_count > 0) {
-                const hStat = document.getElementById('heal-stat');
-                hStat.innerText = `WARN (${state.rejection_count})`;
-                hStat.style.color = '#ff0055';
-                window.measuredCPU = 95; // spike cpu on error
-            }
-
-            // Vision Replay update
-            const lastOutput = state.tool_outputs ? state.tool_outputs[state.tool_outputs.length - 1] : "";
-            if(lastOutput && lastOutput.includes("Vision: Screen captured")) {
-                document.getElementById('vision-feed').src = "/logs/vision_captured.png?t=" + new Date().getTime();
-                gsap.from("#vision-feed", { filter: "brightness(2)", duration: 0.5 });
-            }
-        };
-
-        // --- 4.5 API COMMANDS ---
-        document.getElementById('chat-submit').addEventListener('click', () => {
-            const input = document.getElementById('chat-input');
-            const val = input.value.trim();
-            if(!val) return;
+        $('composer').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = input.value;
             input.value = '';
-
-            appendChatMessage('user', val);
-            appendChatMessage('system', 'Processing request...');
-            
-            // Artificial UI update before WS sync
-            document.getElementById('goal-display').innerText = "> " + val;
-            document.getElementById('hdr-status').innerText = "PROCESSING";
-            
-            console.log("Sending command to backend:", val);
-            
-            fetch('/api/run_task', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ goal: val })
-            }).then(response => response.json())
-              .then(data => console.log("Backend response:", data))
-              .catch(err => console.error("API error:", err));
+            autosize();
+            send(text);
         });
 
-        document.getElementById('chat-focus-toggle').addEventListener('click', toggleChatFocus);
-
-        document.getElementById('chat-input').addEventListener('focus', () => {
-            setChatFocus(true);
-        });
-
-        document.getElementById('chat-composer').addEventListener('click', () => {
-            if (!document.body.classList.contains('chat-focus')) {
-                setChatFocus(true);
+        input.addEventListener('input', autosize);
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+                e.preventDefault();
+                $('composer').requestSubmit();
             }
         });
-        
-        document.getElementById('chat-input').addEventListener('keypress', (e) => {
-            if(e.key === 'Enter') document.getElementById('chat-submit').click();
+
+        document.querySelectorAll('.suggestion').forEach((btn) => {
+            btn.addEventListener('click', () => send(btn.textContent));
         });
 
-        // --- 4.6 TAB SWITCHING ---
-        const tabWisBtn = document.getElementById('tab-wisdom-btn');
-        const tabSumBtn = document.getElementById('tab-summary-btn');
-        const tabWisContent = document.getElementById('tab-wisdom-content');
-        const tabSumContent = document.getElementById('tab-summary-content');
-
-        tabWisBtn.addEventListener('click', () => {
-            tabWisContent.style.display = 'block';
-            tabSumContent.style.display = 'none';
-            tabWisBtn.style.color = 'var(--accent-cyan)';
-            tabWisBtn.style.borderBottom = '2px solid var(--accent-cyan)';
-            tabSumBtn.style.color = '#888';
-            tabSumBtn.style.borderBottom = '2px solid transparent';
-        });
-
-        tabSumBtn.addEventListener('click', () => {
-            tabWisContent.style.display = 'none';
-            tabSumContent.style.display = 'block';
-            tabSumBtn.style.color = 'var(--accent-cyan)';
-            tabSumBtn.style.borderBottom = '2px solid var(--accent-cyan)';
-            tabWisBtn.style.color = '#888';
-            tabWisBtn.style.borderBottom = '2px solid transparent';
-        });
-
-        // --- 5. MINIMAL THREE.JS BACKGROUND ---
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 1000);
-        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        document.getElementById('canvas-container').appendChild(renderer.domElement);
-
-        const geo = new THREE.BufferGeometry();
-        const pts = new Float32Array(3000);
-        for(let i=0; i<3000; i++) pts[i] = (Math.random()-0.5)*20;
-        geo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
-        const mat = new THREE.PointsMaterial({ color: 0x00f2ff, size: 0.05, transparent: true, opacity: 0.5 });
-        const stars = new THREE.Points(geo, mat);
-        scene.add(stars);
-
-        camera.position.z = 5;
-        let mouseX = 0, mouseY = 0;
-        document.addEventListener('mousemove', e => { mouseX = (e.clientX/window.innerWidth)*2-1; mouseY = -(e.clientY/window.innerHeight)*2+1; });
-
-        function animate() {
-            requestAnimationFrame(animate);
-            stars.rotation.y += 0.001;
-            stars.rotation.x += 0.0005;
-            camera.position.x += (mouseX * 0.5 - camera.position.x) * 0.05;
-            camera.position.y += (mouseY * 0.5 - camera.position.y) * 0.05;
-            camera.lookAt(scene.position);
-            renderer.render(scene, camera);
-        }
-        animate();
-        window.addEventListener('resize', () => { camera.aspect = window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
-
+        input.focus();
     </script>
 </body>
 </html>
