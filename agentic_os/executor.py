@@ -319,6 +319,19 @@ class ExecutorNode:
 
         return None
 
+    def _format_previous_results(self, state, max_chars=2000):
+        """Summarize earlier steps and their tool outputs so later steps can use real values."""
+        lines = []
+        for i, output in enumerate(state['tool_outputs']):
+            step = state['plan'][i] if i < len(state['plan']) else "(unknown step)"
+            text = self._format_fallback_answer(output)
+            if isinstance(output, list):
+                text = f"({len(output)} items) {text}"
+            if len(text) > max_chars:
+                text = text[:max_chars] + "... [truncated]"
+            lines.append(f"Step {i + 1}: {step}\nResult: {text}")
+        return "\n\n".join(lines) if lines else "(no previous steps)"
+
     def __call__(self, state: AgentState):
         self.hot_reload_tools() # Always look for new code before running
         idx = state['current_step_index']
@@ -362,9 +375,15 @@ class ExecutorNode:
         - get_file_manager_status(): Check if the auto-organizer is running.
         - stop_file_watcher(): DEACTIVATE the background cleaner.
         
-        IMPORTANT: Never use placeholders such as returned_file_list, previous_output, or [summarized file details].
-        Use concrete values from actual previous tool results.
-        
+        USER GOAL: {state.get('goal', '')}
+
+        RESULTS FROM PREVIOUS STEPS:
+        {self._format_previous_results(state)}
+
+        IMPORTANT: Never use placeholders such as X, N, returned_file_list, previous_output, or [summarized file details].
+        Use concrete values from the previous results above: count items, copy names and numbers yourself.
+        If the step only needs information already in the previous results, use answer_question with the real answer.
+
         Return JSON: {{"tool": "name", "args": {{...}}}}
         """
         

@@ -12,16 +12,20 @@ from langchain_mistralai import ChatMistralAI
 # Free API keys available at: https://console.mistral.ai/api-keys/
 # ============================================================
 # 
-# FREE TIER OPTIONS:
-# "mistral-small-latest"   <- Good for reasoning / planning
+# FREE TIER OPTIONS (verified working on the free tier):
+# "codestral-latest"       <- Default for reasoning / planning / tool creation
+# "open-mistral-nemo"      <- General-purpose alternative
+# "ministral-8b-latest"    <- Small, fast general model
 # "open-mistral-7b"        <- Very fast free loop agent
+#
+# NOT AVAILABLE ON THE FREE TIER (0 requests/minute -> HTTP 429):
+# "mistral-small-latest", "mistral-medium-latest", "magistral-*", "devstral-*"
 #
 # PAID TIER OPTIONS:
 # "mistral-large-latest"   <- Best overall intelligence
-# "codestral-latest"       <- Best for coding / tool creation
 # ============================================================
 
-DEFAULT_REASONING_MODEL = os.getenv("LLM_MODEL", "mistral-small-latest")
+DEFAULT_REASONING_MODEL = os.getenv("LLM_MODEL", "codestral-latest")
 DEFAULT_FAST_MODEL = os.getenv("FAST_LLM_MODEL", "open-mistral-7b")
 
 def create_reasoning_llm() -> ChatMistralAI:

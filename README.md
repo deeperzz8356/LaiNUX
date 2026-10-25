@@ -166,7 +166,7 @@ Environment variables used by runtime:
 | Variable | Required | Default | Description |
 |---|---|---|---|
 | `MISTRAL_API_KEY` | Yes | - | API key for LLM access |
-| `LLM_MODEL` | No | `mistral-small-latest` | Main reasoning model |
+| `LLM_MODEL` | No | `codestral-latest` | Main reasoning model |
 | `FAST_LLM_MODEL` | No | `open-mistral-7b` | Fast execution model |
 | `LAINUX_OS_ROOT` | No | `os_root` | OS mimic root directory |
 | `LAINUX_KNOWLEDGE_BASE` | No | `knowledge_base` | Research knowledge storage path |

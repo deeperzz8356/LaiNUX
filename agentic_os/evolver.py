@@ -10,6 +10,17 @@ class EvolverNode:
         self.model = model
         self.memory = memory
 
+    def _normalize_missing_tool(self, value):
+        """Treat 'no tool needed' answers (null, '', 'None. ...', 'N/A') as no missing tool."""
+        if not isinstance(value, str):
+            return None
+        text = value.strip()
+        lower = text.lower().strip("\"'")
+        no_tool_prefixes = ("none", "null", "n/a", "na.", "no tool", "no new tool", "no missing tool", "not needed", "nothing")
+        if not lower or lower == "na" or lower.startswith(no_tool_prefixes):
+            return None
+        return text
+
     def __call__(self, state: AgentState):
         logger.info("Evolving... Analyzing task performance.")
         
@@ -36,8 +47,11 @@ class EvolverNode:
         {{
             "reflection": "Detailed analysis of what happened...",
             "wisdom_nugget": "...(how to use existing tools better)...",
-            "missing_tool": "A brief description of a new tool I should build (e.g., 'a tool to search for strings inside files')" 
+            "missing_tool": "A brief description of a new tool I should build (e.g., 'a tool to search for strings inside files'), or null if no tool is missing"
         }}
+
+        IMPORTANT: Set "missing_tool" to JSON null unless a required capability truly does not exist.
+        If the existing tools were enough (even if they were used badly), "missing_tool" MUST be null.
         """
         
         try:
@@ -53,7 +67,7 @@ class EvolverNode:
             data = json.loads(response)
             state['reflection'] = data.get("reflection")
             wisdom = data.get("wisdom_nugget")
-            state['missing_tool'] = data.get("missing_tool")
+            state['missing_tool'] = self._normalize_missing_tool(data.get("missing_tool"))
             
             if wisdom:
                 logger.info(f"Learned new wisdom: {wisdom}")

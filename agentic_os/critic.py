@@ -1,3 +1,4 @@
+import ast
 import os
 from .state import AgentState
 from .utils.logger import logger
@@ -65,6 +66,8 @@ class CriticNode:
                 # If it's code and it's approved, MERGE it from the sandbox to production
                 if is_code:
                     try:
+                        # Never append code that would break the production tools module
+                        ast.parse(state['missing_tool'])
                         with open(self.production_tools_path, 'a', encoding='utf-8') as f:
                             f.write("\n\n" + state['missing_tool'] + "\n")
                         logger.info("Senior Architect: Changes MERGED from Sandbox to Production.")
