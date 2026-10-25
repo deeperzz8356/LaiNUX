@@ -57,3 +57,12 @@ node_modules/
 # Keep os_root structure (important for project)
 !os_root/
 !os_root/**/*
+
+# Local files that should never be committed
+Simplilearn Completion Certificate.png
+deep.txt
+
+# Downloads moved in by the file watcher at runtime (after the os_root keep rule above)
+os_root/Downloads/*
+os_root/Images/ls-jplenio-1146708.jpg
+os_root/Images/pexels-jplenio-1146708 (1).jpg
