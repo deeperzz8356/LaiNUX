@@ -1,8 +1,8 @@
 # LaiNUX
 
-A graph-orchestrated, self-improving Agentic AI Operating System built with LangGraph, FastAPI, and a modular tool runtime.
+An experimental LangGraph-based agent workflow with a FastAPI service and a modular tool runtime.
 
-LaiNUX combines planning, execution, reflection, code evolution, and memory into one continuous intelligence loop. It can run interactively, execute one-shot goals, or operate in autonomous cycles.
+The project explores planning, tool execution, reflection, and persistent task state. Interactive, one-shot, and autonomous modes are defined in the source. Runtime behavior and effectiveness have not been independently benchmarked.
 
 ## Table of Contents
 
@@ -90,7 +90,7 @@ LaiNUX/
 |   |-- run_all.py               # Baseline smoke tests
 |
 |-- os_root/                     # Mimicked OS root for smart segregation
-|-- .env.example                 # Root runtime environment template
+|-- agentic_os/.env.example      # Template copied to root .env
 |-- requirements.txt             # Top-level dependency entrypoint
 ```
 
@@ -113,13 +113,13 @@ pip install -r requirements.txt
 PowerShell:
 
 ```powershell
-Copy-Item .env.example .env
+Copy-Item agentic_os/.env.example .env
 ```
 
 Bash:
 
 ```bash
-cp .env.example .env
+cp agentic_os/.env.example .env
 ```
 
 Then set your API key in `.env`:
@@ -127,6 +127,8 @@ Then set your API key in `.env`:
 ```env
 MISTRAL_API_KEY=your_mistral_api_key_here
 ```
+
+The commands below have not been independently tested in this documentation update. Run only in an isolated environment: the project includes file, shell, and code-generation tools.
 
 ### 4. Smoke-check startup
 
@@ -171,7 +173,7 @@ Environment variables used by runtime:
 | `LAINUX_OS_ROOT` | No | `os_root` | OS mimic root directory |
 | `LAINUX_KNOWLEDGE_BASE` | No | `knowledge_base` | Research knowledge storage path |
 
-Compatibility template also exists at `agentic_os/.env.example`.
+The template is located at `agentic_os/.env.example`; copy it to the project root as `.env` for the main entry point.
 
 ## Run Modes
 
